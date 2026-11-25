@@ -22,7 +22,7 @@
 .lb-head>:nth-child(2){animation-delay:.1s}
 .lb-head>:nth-child(3){animation-delay:.2s}
 @keyframes rise{from{opacity:0;transform:translateY(24px)}}
-h1{font-size:clamp(2.4rem,6vw,4.5rem);letter-spacing:-.03em;line-height:1.02;background:linear-gradient(100deg,#fff 20%,var(--gold) 45%,#fff 60%,var(--crimson) 90%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rise .8s both,shine 6s linear infinite}
+h1{font-size:clamp(2.4rem,6vw,4.5rem);letter-spacing:-.03em;line-height:1.02;padding-bottom:.14em;margin-bottom:-.14em;background:linear-gradient(100deg,#fff 20%,var(--gold) 45%,#fff 60%,var(--crimson) 90%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rise .8s both,shine 6s linear infinite}
 @keyframes shine{to{background-position:-250% 0}}
 
 .lb{width:100%;min-width:480px;border-collapse:separate;border-spacing:0 6px}
@@ -69,7 +69,10 @@ h1{font-size:clamp(2.4rem,6vw,4.5rem);letter-spacing:-.03em;line-height:1.02;bac
 .who-head .pic img,.who-head .av{display:grid;place-items:center;width:96px;height:96px;border:2px solid var(--gold);border-radius:50%;object-fit:cover;background:var(--glass-2);color:var(--muted);font-size:1.4rem;font-weight:700}
 .who-head .eyebrow{margin-bottom:12px}
 .score-status{display:inline-block;padding:5px 9px;border-radius:999px;font-size:.78rem;font-weight:700;white-space:nowrap}.score-status.submitted{color:#9fe0b2;background:rgb(80 160 100/.18)}.score-status.not-scored{color:var(--muted);background:rgb(255 255 255/.08)}.score-context{margin:-4px 0 8px;color:var(--muted);line-height:1.6}.score-context strong{color:#fff}@media(max-width:850px){.lb th,.lb td{padding-inline:10px}.lb th{letter-spacing:.1em;font-size:.72rem}}
-.workshop-filter{display:flex;align-items:center;gap:12px;margin:-12px 0 32px}.workshop-filter label{color:var(--muted);font-weight:700}.workshop-filter select{min-width:190px;padding:10px 12px;border:1px solid var(--stroke);border-radius:var(--r);background:#171717;color:#fff;font:inherit}.workshop-filter option{background:#fff;color:#171717}
+.workshop-filter{display:flex;align-items:center;gap:12px;margin:-12px 0 32px}.workshop-filter label{color:var(--muted);font-weight:700}.workshop-filter select{min-width:190px;padding:10px 12px;border:1px solid var(--stroke);border-radius:var(--r);background:#171717;color:#fff;font:inherit;color-scheme:dark;cursor:pointer}.workshop-filter select:hover,.workshop-filter select:focus-visible{border-color:var(--gold);outline:0}.workshop-filter option{background:#171717;color:#fff}
+/* workshop dropdown list: dark with a crimson highlight and gold tick where the browser lets the open list be styled
+   (Chrome / Edge / Brave 135+); elsewhere it falls back to a plain dark list */
+@supports (appearance:base-select){.workshop-filter select,.workshop-filter select::picker(select){appearance:base-select}.workshop-filter select{display:flex;align-items:center;justify-content:space-between;gap:12px}.workshop-filter select::picker-icon{color:var(--gold);transition:rotate .2s}.workshop-filter select:open::picker-icon{rotate:180deg}.workshop-filter select::picker(select){margin-top:6px;padding:6px;border:1px solid var(--stroke);border-radius:var(--r);background:#120507;box-shadow:0 18px 40px rgb(0 0 0/.6)}.workshop-filter option{gap:10px;padding:10px 12px;border-radius:var(--r);background:transparent;color:#fff;cursor:pointer}.workshop-filter option:is(:hover,:focus-visible){background:rgb(179 18 46/.35);outline:0}.workshop-filter option:checked{background:rgb(179 18 46/.6);font-weight:700}.workshop-filter option::checkmark{color:var(--gold)}}
 .score-status{display:inline-block;margin-top:8px;padding:4px 8px;border-radius:999px;font-size:.75rem;font-weight:700;white-space:nowrap}.score-status.submitted{color:#9fe0b2;background:rgb(80 160 100/.18)}.score-status.not-scored{color:var(--muted);background:rgb(255 255 255/.08)}
 
 /* .pb = banner card, same look as the ambassador cards: crimson-to-gold card, figure on the left. With a cut-out (.cut)
@@ -94,7 +97,10 @@ h1{font-size:clamp(2.4rem,6vw,4.5rem);letter-spacing:-.03em;line-height:1.02;bac
 /* participant list: banner cards, two per row (one on phones); the row gap leaves room for the heads above each card.
    Hover / keyboard focus: the card lifts with a gold edge and glow, the name turns gold. */
 .participant-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:64px 24px;padding:44px 0 32px}
-.participant-card{--lift:44px;grid-template-columns:38% 1fr;gap:20px;min-height:190px;text-decoration:none;transition:border-color .3s,box-shadow .4s,transform .4s}
+.participant-card{--lift:44px;grid-template-columns:38% 1fr;gap:20px;min-height:190px;text-decoration:none;transition:border-color .3s,transform .4s}
+/* hover glow lives on its own layer and only fades: animating the shadow itself repaints the card every frame */
+.participant-card::before{content:'';position:absolute;inset:-1px;z-index:-1;border-radius:inherit;box-shadow:0 0 0 1px var(--gold-a2),0 0 36px var(--gold-a),0 22px 50px rgb(179 18 46/.35);opacity:0;transition:opacity .4s;pointer-events:none}
+.participant-card:is(:hover,:focus-visible)::before{opacity:1}
 .participant-card .fig{min-height:190px}
 .participant-card .txt{padding:20px 20px 22px 0}
 .participant-card .id,.participant-card strong,.participant-card small,.participant-card em{display:block}
@@ -102,21 +108,31 @@ h1{font-size:clamp(2.4rem,6vw,4.5rem);letter-spacing:-.03em;line-height:1.02;bac
 .participant-card strong{margin:4px 0 2px;font-size:1.45rem;line-height:1.15;transition:color .3s}
 .participant-card small,.participant-card em{color:var(--muted);font-size:.85rem}
 .participant-card em{margin-top:8px;font-style:normal}
-.participant-card:is(:hover,:focus-visible){border-color:var(--gold);transform:translateY(-4px);box-shadow:0 0 0 1px var(--gold-a2),0 0 36px var(--gold-a),0 22px 50px rgb(179 18 46/.35)}
+.participant-card:is(:hover,:focus-visible){border-color:var(--gold);transform:translateY(-4px)}
 .participant-card:is(:hover,:focus-visible) strong{color:var(--gold)}
+/* list page: the whole page takes the cards' crimson-to-gold colour; the cards turn to dark glass on top of it, and each
+   picture floats beside the text at low opacity (bobbing slowly, out of step card to card), full strength on hover/focus */
+body:has(.participant-grid) .glow{background:radial-gradient(70% 90% at 10% 100%,rgb(179 18 46/.6),transparent 70%),linear-gradient(110deg,#2a060c,#0a0203 50%,rgb(212 175 55/.18));animation:none}
+.participant-grid .participant-card{background:rgb(0 0 0/.55);box-shadow:inset 0 0 0 1px rgb(212 175 55/.1)}
+.participant-card .fig img{opacity:.35;transition:opacity .4s}
+.participant-card.cut .fig img{filter:none;will-change:transform;animation:card-float 6s ease-in-out infinite alternate} /* no blur or drop-shadow here: they would be redrawn every frame while scrolling */
+.participant-card:nth-child(3n+2).cut .fig img{animation-delay:-2s}.participant-card:nth-child(3n).cut .fig img{animation-delay:-4s}
+.participant-card.cut .fig::before{opacity:.4;transition:opacity .4s}
+.participant-card:is(:hover,:focus-visible) .fig img,.participant-card:is(:hover,:focus-visible) .fig::before{opacity:1}
+@keyframes card-float{to{transform:translateY(-10px)}}
 @media(max-width:760px){.participant-grid{grid-template-columns:1fr;gap:52px}.workshop-filter{flex-wrap:wrap}}
 @media(max-width:420px){.participant-card{--lift:36px;grid-template-columns:40% 1fr;gap:14px;min-height:170px}.participant-card .fig{min-height:170px}.participant-card.cut .fig img{left:-12%;width:124%}.participant-card .txt{padding:16px 14px 18px 0}.participant-card strong{font-size:1.2rem}}
 
-/* score page: previous / next beside the back link; form and score board side by side on wide screens */
+/* score page: previous / next beside the back link; the score form centred, the score board centred under it */
 .topline{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:32px}.topline .back{margin:0}
 .p-nav{display:flex;align-items:center;gap:8px}.p-nav a,.p-nav>span[aria-hidden]{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--stroke);border-radius:var(--r);color:#fff;text-decoration:none;transition:border-color .2s,color .2s}.p-nav a:hover{border-color:var(--gold);color:var(--gold)}.p-nav>span[aria-hidden]{opacity:.3}.p-nav .count{min-width:4.5em;color:var(--muted);font-size:.85rem;text-align:center}
-.score-layout{display:grid;grid-template-columns:minmax(0,540px) minmax(0,1fr);gap:32px;align-items:start;margin-bottom:72px}
-.score-layout .sheet{max-width:none;margin:0}
+.score-layout{display:flex;flex-direction:column;align-items:center;gap:56px;margin-bottom:72px}
+.score-layout .sheet{width:min(560px,100%);max-width:none;margin:0}
+.score-layout .board{width:min(900px,100%)}
 .board h2{margin:0 0 16px}
 .board .locked{margin:0;padding:24px;border:1px dashed var(--stroke);border-radius:var(--r);color:var(--muted);line-height:1.6}
 .board .lb tfoot small{color:var(--muted);font-weight:400}.board .lb td.num{white-space:nowrap}
 .notes{display:grid;gap:10px;margin:20px 0 0;padding:0;list-style:none}.notes li{padding:12px 16px;border-left:2px solid var(--gold);border-radius:0 var(--r) var(--r) 0;background:var(--glass)}.notes p{margin:4px 0 0;color:var(--muted);white-space:pre-line}
-@media(max-width:1000px){.score-layout{grid-template-columns:minmax(0,560px);justify-content:center}}
 
 /* score buttons: one tap per value (0, 0.5 ... max); halves are smaller; the chosen one turns crimson with a gold edge */
 .score-form .score-context{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0}.score-form .score-context .score-status{margin:0}
