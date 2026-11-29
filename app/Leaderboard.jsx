@@ -8,6 +8,49 @@ const PARTICIPANT_KEY = 'buen-participant-id';
 const ENTERED_KEY = 'buen-leaderboard-entered';
 const LANGUAGE_KEY = 'buen_lang';
 const LANGUAGES = ['en', 'th'];
+const EMBERS = [
+  ['8%', '12%', '2px', '12s', '-4s', '18px', '#e5c170'],
+  ['17%', '38%', '3px', '18s', '-13s', '-14px', '#f97316'],
+  ['26%', '5%', '2px', '9s', '-7s', '12px', '#d4af37'],
+  ['35%', '52%', '3px', '20s', '-18s', '-20px', '#fb923c'],
+  ['44%', '22%', '2px', '14s', '-5s', '15px', '#e5c170'],
+  ['53%', '68%', '3px', '17s', '-14s', '-12px', '#f97316'],
+  ['62%', '15%', '2px', '10s', '-10s', '20px', '#d4af37'],
+  ['71%', '44%', '3px', '19s', '-20s', '-16px', '#fb923c'],
+  ['80%', '8%', '2px', '13s', '-8s', '14px', '#e5c170'],
+  ['89%', '58%', '3px', '16s', '-16s', '-18px', '#f97316'],
+  ['95%', '28%', '2px', '11s', '-11s', '11px', '#d4af37'],
+];
+
+function BackgroundEffects() {
+  return (
+    <>
+      <div className="atmosphere" aria-hidden="true">
+        {EMBERS.map(([left, top, size, duration, delay, drift, color], index) => (
+          <span
+            className="ember"
+            key={index}
+            style={{ '--ember-left': left, '--ember-top': top, '--ember-size': size, '--ember-duration': duration, '--ember-delay': delay, '--ember-drift': drift, '--ember-color': color }}
+          />
+        ))}
+      </div>
+      <div className="watermark" aria-hidden="true">
+        <span>2027</span>
+        <span>THE NEXT GENERATION</span>
+      </div>
+    </>
+  );
+}
+
+function formatLeaderboardRank(rank, lang) {
+  return lang === 'en' ? formatOrdinal(rank) : String(rank);
+}
+
+function formatOrdinal(rank) {
+  const remainder = rank % 100;
+  const suffix = remainder >= 11 && remainder <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[rank % 10] ?? 'th');
+  return `${rank}${suffix}`;
+}
 
 function ParticipantPortrait({ participant, lazy = true }) {
   const [failed, setFailed] = useState(false);
@@ -200,15 +243,9 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
     </div>
   );
 
-  const cols = ws.length + 4;
-
   return (
     <>
-      <div className="atmosphere" aria-hidden="true" />
-      <div className="watermark" aria-hidden="true">
-        <span>2027</span>
-        <span>THE NEXT GENERATION</span>
-      </div>
+      {!(drawerOpen && authReady) && <BackgroundEffects />}
       <header className="lb-bar">
         <a className="brand" href={MAIN} aria-label={t('institutionName')}>
           <img src={`${process.env.BASE_PATH}/assets/BUEN-Logo-header.png`} alt="" width="380" height="99" />
@@ -260,78 +297,58 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
                     }}
                   >
                     <ParticipantPortrait participant={person} lazy={false} />
-                    <span className="pod-rank" aria-label={`${t('rank')} ${index + 1}`}>0{index + 1}</span>
+                    <span className={`pod-rank pod-rank-${index + 1}`} aria-label={`${t('rank')} ${index + 1}`}>
+                      <svg viewBox="0 0 120 60" aria-hidden="true">
+                        <path d="M48 52C32 47 20 34 16 14M72 52c16-5 28-18 32-38" fill="none" stroke="currentColor" strokeWidth="2" />
+                        <path d="M28 38c-9 0-15-5-17-13 9-1 15 3 17 13Zm-8-14c-8-3-11-9-8-17 8 2 12 8 8 17Zm17 25c-10-2-15-7-15-15 9 1 14 6 15 15Z" />
+                        <path d="M92 38c9 0 15-5 17-13-9-1-15 3-17 13Zm8-14c8-3 11-9 8-17-8 2-12 8-8 17ZM83 49c10-2 15-7 15-15-9 1-14 6-15 15Z" />
+                      </svg>
+                      <span>{formatLeaderboardRank(index + 1, lang)}</span>
+                    </span>
                     <div className="pod-info">
-                      <span className="id">{person.id}</span>
                       <strong translate="no">{person.name}</strong>
+                      <span className="id">{person.id}</span>
                       {person.major && <small>{translateValue(person.major)}</small>}
                       <span className="pod-total">{person.total}<small>{t('total')}</small></span>
-                      <dl>
-                        {ws.map(workshop => (
-                          <div key={workshop.id}>
-                            <dt>{translateValue(workshop.name)}</dt>
-                            <dd>{person.points?.[workshop.id] ?? '–'}</dd>
-                          </div>
-                        ))}
-                      </dl>
                     </div>
                   </li>
                 ))}
               </ol>
             )}
-            <div className="lb-scroll">
-              <table className="lb">
-                <thead>
-                  <tr>
-                    <th>{t('rank')}</th>
-                    <th></th>
-                    <th>{t('participant')}</th>
-                    {ws.map(workshop => <th className="num" key={workshop.id}>{translateValue(workshop.name)}</th>)}
-                    <th className="num">{t('total')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.length ? rows.map((person, index) => {
-                    const rank = index + 1;
-                    if (rank <= 3) return null;
-                    return [
-                      rank === CUT + 1 && (
-                        <tr className="cut" key="cut">
-                          <td colSpan={cols}><span>{t('eliminated')}</span></td>
-                        </tr>
-                      ),
-                      <tr
-                        key={person.id}
-                        className={rank > CUT ? 'out' : undefined}
-                        style={{ '--i': index - 3 }}
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`${t('openParticipantResult')} ${person.id}`}
-                        onClick={() => openParticipant(person, rank)}
-                        onKeyDown={event => {
-                          if (event.key === 'Enter' || event.key === ' ') {
-                            event.preventDefault();
-                            openParticipant(person, rank);
-                          }
-                        }}
-                      >
-                        <td>{rank}</td>
-                        <td className="pic"><ParticipantPortrait participant={person} /></td>
-                        <td>
-                          <div className="who">
-                            <span className="id">{person.id}</span>
-                            <strong translate="no">{person.name}</strong>
-                            {person.major && <small>{translateValue(person.major)}</small>}
-                          </div>
-                        </td>
-                        {ws.map(workshop => <td className="num" key={workshop.id}>{person.points?.[workshop.id] ?? '–'}</td>)}
-                        <td className="num">{person.total}</td>
-                      </tr>,
-                    ];
-                  }) : <tr><td colSpan={cols}>{t('noResults')}</td></tr>}
-                </tbody>
-              </table>
-            </div>
+            {rows.length > 3 && <div className="podium-divider" aria-hidden="true" />}
+            <ol className="rank-list" aria-label={t('rank')}>
+              {rows.length ? rows.map((person, index) => {
+                const rank = index + 1;
+                if (rank <= 3) return null;
+                return [
+                  rank === CUT + 1 && <li className="rank-cut" key="cut"><span>{t('eliminated')}</span></li>,
+                  <li
+                    key={person.id}
+                    className={`rank-row${rank > CUT ? ' out' : ''}`}
+                    style={{ '--i': index - 3 }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${t('openParticipantResult')} ${person.id}`}
+                    onClick={() => openParticipant(person, rank)}
+                    onKeyDown={event => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        openParticipant(person, rank);
+                      }
+                    }}
+                  >
+                    <ParticipantPortrait participant={person} />
+                    <div className="rank-person">
+                      <strong translate="no">{person.name}</strong>
+                      <span className="id">{person.id}</span>
+                      {person.major && <small>{translateValue(person.major)}</small>}
+                    </div>
+                    <div className="rank-total"><strong>{person.total}</strong><small>{t('total')}</small></div>
+                    <span className="rank-badge" aria-label={`${t('rank')} ${rank}`}>{formatLeaderboardRank(rank, lang)}</span>
+                  </li>,
+                ];
+              }) : <li className="rank-empty">{t('noResults')}</li>}
+            </ol>
           </main>
           <footer className="lb-foot wrap">&copy; {t('institutionName')}</footer>
         </>
@@ -345,7 +362,8 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
       )}
 
       {drawerOpen && authReady && (
-        <div className={`portal-layer${hasEntered ? '' : ' portal-centered-layer'}`}>
+        <div className="portal-layer portal-centered-layer">
+          <BackgroundEffects />
           <button className="portal-scrim" type="button" aria-label={t('closePortal')} onClick={() => setDrawerOpen(false)} />
           <aside
             className="portal-drawer"
@@ -355,24 +373,22 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
             aria-labelledby="portal-title"
           >
             <div className="portal-heading">
-              <p className="participant-eyebrow">{t('portalLabel')}</p>
+              {!participant && <p className="participant-eyebrow">{t('portalLabel')}</p>}
               <button className="portal-close" type="button" aria-label={t('closePortal')} onClick={() => setDrawerOpen(false)}>×</button>
             </div>
             {participant ? (
               <section className={`portal-result ${participant.rank <= CUT ? 'is-finalist' : 'is-eliminated'}`}>
-                <div className="portal-result-title">
-                  <ParticipantPortrait participant={participant.person} />
-                  <div>
-                    <p className="participant-eyebrow">{participant.rank <= CUT ? t('finalistEyebrow') : t('participantResultEyebrow')}</p>
-                    <h2 id="portal-title">{participant.rank <= CUT ? t('congratulationsTitle') : t('eliminatedTitle')}</h2>
+                <h2 className="portal-result-heading" id="portal-title">{participant.rank <= CUT ? t('congratulationsTitle') : t('eliminatedTitle')}</h2>
+                <p className="participant-intro">{participant.rank <= CUT ? t('congratulationsMessage') : t('eliminatedMessage')}</p>
+                <div className="portal-profile">
+                  <div className="portal-profile-portrait">
+                    <ParticipantPortrait participant={participant.person} />
                   </div>
                 </div>
-                <p className="participant-intro">{participant.rank <= CUT ? t('congratulationsMessage') : t('eliminatedMessage')}</p>
                 <div className="participant-details">
-                  <p><span>{t('participantCode')}</span><strong>{participant.person.id}</strong></p>
                   <p><span>{t('participantName')}</span><strong translate="no">{participant.person.name}</strong></p>
+                  <p><span>{t('participantCode')}</span><strong>{participant.person.id}</strong></p>
                   {participant.person.major && <p><span>{t('major')}</span><strong>{translateValue(participant.person.major)}</strong></p>}
-                  <p className="participant-rank"><span>{t('currentRank')}</span><strong>{t('rank')} {participant.rank}</strong></p>
                   <p><span>{t('score')}</span><strong>{participant.person.total}</strong></p>
                 </div>
                 <h3 className="workshop-heading">{t('workshopBreakdown')}</h3>
