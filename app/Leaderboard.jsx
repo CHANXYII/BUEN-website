@@ -270,6 +270,8 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [participant, setParticipant] = useState(null);
+  const [resultImageActive, setResultImageActive] = useState(false);
+  const [selectedTopRank, setSelectedTopRank] = useState(null);
   const [hasEntered, setHasEntered] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -411,6 +413,7 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
       setLoginError('removeLoginError');
     }
     setParticipant(null);
+    setResultImageActive(false);
     setLoginEmail('');
     setLoginPassword('');
     setLoginError('');
@@ -422,7 +425,13 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
     setLoginEmail('');
     setLoginPassword('');
     setLoginError('');
+    setResultImageActive(false);
     setDrawerOpen(true);
+  };
+
+  const selectTopRank = (person, rank, isOwnParticipant) => {
+    setSelectedTopRank(rank);
+    if (isOwnParticipant) openParticipant(person.id);
   };
 
   const languageControl = (
@@ -486,18 +495,19 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
                   return (
                     <li
                       key={person.id}
-                      className={`pod pod${index + 1}${isOwnParticipant ? ' is-own' : ''}`}
+                      className={`pod pod${index + 1}${isOwnParticipant ? ' is-own' : ''}${selectedTopRank === index + 1 ? ' is-selected' : ''}`}
                       style={{ '--i': index }}
-                      role={isOwnParticipant ? 'button' : undefined}
-                      tabIndex={isOwnParticipant ? 0 : undefined}
-                      aria-label={isOwnParticipant ? `${t('openParticipantResult')} ${person.id}` : undefined}
-                      onClick={isOwnParticipant ? () => openParticipant(person.id) : undefined}
-                      onKeyDown={isOwnParticipant ? event => {
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={selectedTopRank === index + 1}
+                      aria-label={`${formatLeaderboardRank(index + 1, lang)} ${getLocalizedValue(person.name, lang)}`}
+                      onClick={() => selectTopRank(person, index + 1, isOwnParticipant)}
+                      onKeyDown={event => {
                         if (event.key === 'Enter' || event.key === ' ') {
                           event.preventDefault();
-                          openParticipant(person.id);
+                          selectTopRank(person, index + 1, isOwnParticipant);
                         }
-                      } : undefined}
+                      }}
                     >
                       <ParticipantPortrait participant={person} lazy={false} />
                       <span className={`pod-rank pod-rank-${index + 1}`} aria-label={`${t('rank')} ${index + 1}`}>
@@ -530,7 +540,7 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
                   rank === CUT + 1 && <li className="rank-cut" key="cut"><span>{t('eliminated')}</span></li>,
                   <li
                     key={person.id}
-                    className={`rank-row${rank > CUT ? ' out' : ''}${rank % 2 === 1 ? ' reverse' : ''}${isOwnParticipant ? ' is-own' : ''}`}
+                    className={`rank-row${rank > CUT ? ' out' : ''}${isOwnParticipant ? ' is-own' : ''}`}
                     style={{ '--i': index - 3 }}
                     role={isOwnParticipant ? 'button' : undefined}
                     tabIndex={isOwnParticipant ? 0 : undefined}
@@ -543,15 +553,21 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
                       }
                     } : undefined}
                   >
-                    <ParticipantPortrait participant={person} />
-                    <div className="rank-person">
-                      <strong translate="no"><ParticipantName name={person.name} lang={lang} /></strong>
-                      {isOwnParticipant && <span className="own-badge">{t('you')}</span>}
-                      <span className="id">{person.id}</span>
-                      {getLocalizedValue(person.major, lang) && <small>{getLocalizedValue(person.major, lang)}</small>}
+                    <div className="rank-profile">
+                      <ParticipantPortrait participant={person} />
+                      <div className="rank-person">
+                        <div className="rank-name-line">
+                          <strong translate="no"><ParticipantName name={person.name} lang={lang} /></strong>
+                          {isOwnParticipant && <span className="own-badge">{t('you')}</span>}
+                        </div>
+                        <span className="id">{person.id}</span>
+                        {getLocalizedValue(person.major, lang) && <small>{getLocalizedValue(person.major, lang)}</small>}
+                      </div>
                     </div>
-                    <div className="rank-total"><strong>{person.total}</strong><small>{t('total')}</small></div>
-                    <span className="rank-badge" aria-label={`${t('rank')} ${rank}`}>{formatLeaderboardRank(rank, lang)}</span>
+                    <div className="rank-result">
+                      <div className="rank-total"><strong>{person.total}</strong><small>{t('total')}</small></div>
+                      <span className="rank-badge" aria-label={`${t('rank')} ${rank}`}>{formatLeaderboardRank(rank, lang)}</span>
+                    </div>
                   </li>,
                 ];
               }) : <li className="rank-empty">{t('noResults')}</li>}
@@ -592,9 +608,15 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
                 <h2 className="portal-result-heading" id="portal-title">{participant.rank <= CUT ? t('congratulationsTitle') : t('eliminatedTitle')}</h2>
                 <p className="participant-intro">{participant.rank <= CUT ? t('congratulationsMessage') : t('eliminatedMessage')}</p>
                 <div className="portal-profile">
-                  <div className="portal-profile-portrait">
+                  <button
+                    className={`portal-profile-portrait${resultImageActive ? ' is-active' : ''}`}
+                    type="button"
+                    aria-label={`${t('participantName')}: ${getLocalizedValue(participant.person.name, lang)}`}
+                    aria-pressed={resultImageActive}
+                    onClick={() => setResultImageActive(active => !active)}
+                  >
                     <ParticipantPortrait participant={participant.person} />
-                  </div>
+                  </button>
                 </div>
                 <div className="participant-details">
                   <p><span>{t('participantName')}</span><strong translate="no"><ParticipantName name={participant.person.name} lang={lang} /></strong></p>
