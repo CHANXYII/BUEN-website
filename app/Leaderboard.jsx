@@ -530,7 +530,7 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
                   rank === CUT + 1 && <li className="rank-cut" key="cut"><span>{t('eliminated')}</span></li>,
                   <li
                     key={person.id}
-                    className={`rank-row${rank > CUT ? ' out' : ''}${isOwnParticipant ? ' is-own' : ''}`}
+                    className={`rank-row${rank > CUT ? ' out' : ''}${rank % 2 === 1 ? ' reverse' : ''}${isOwnParticipant ? ' is-own' : ''}`}
                     style={{ '--i': index - 3 }}
                     role={isOwnParticipant ? 'button' : undefined}
                     tabIndex={isOwnParticipant ? 0 : undefined}
