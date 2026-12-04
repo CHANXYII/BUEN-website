@@ -1,5 +1,6 @@
 import '../src/styles/base.css';
 import './leaderboard.css';
+import { BackgroundAnimations } from './Leaderboard';
 
 export const metadata = {
   title: 'Leaderboard | School of Engineering, Bangkok University',
@@ -15,7 +16,10 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
-      <body>{children}</body>
+      <body>
+        <BackgroundAnimations />
+        {children}
+      </body>
     </html>
   );
 }

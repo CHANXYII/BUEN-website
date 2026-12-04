@@ -1,13 +1,19 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { translations } from './i18n/translations';
 
 const CUT = 16;
 const MAIN = 'https://www.bu.ac.th/th/engineering';
-const PARTICIPANT_KEY = 'buen-participant-id';
+const PARTICIPANT_KEY = 'buen-participant-auth-session';
 const ENTERED_KEY = 'buen-leaderboard-entered';
 const LANGUAGE_KEY = 'buen_lang';
 const LANGUAGES = ['en', 'th'];
+const PARTICLE_COLORS = [
+  [212, 175, 106],
+  [255, 150, 60],
+  [255, 90, 90],
+  [255, 215, 130],
+];
 const EMBERS = [
   ['8%', '12%', '2px', '12s', '-4s', '18px', '#e5c170'],
   ['17%', '38%', '3px', '18s', '-13s', '-14px', '#f97316'],
@@ -42,6 +48,179 @@ function BackgroundEffects() {
   );
 }
 
+function HeaderGlows() {
+  return (
+    <div className="header-glows" aria-hidden="true">
+      <span className="header-glow header-glow--one" />
+      <span className="header-glow header-glow--two" />
+      <span className="header-glow header-glow--three" />
+    </div>
+  );
+}
+
+function SparkCanvas({ pauseForPortal = false }) {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Unable to create the background canvas context.');
+
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let width = 0;
+    let height = 0;
+    let frame = 0;
+    let running = false;
+    let pausedForPortal = false;
+    let sparks = [];
+    let bokeh = [];
+
+    const makeParticle = (y, isBokeh) => ({
+      x: Math.random() * width,
+      y,
+      radius: isBokeh ? 22 + Math.random() * 40 : 0.8 + Math.random() * 2.4,
+      speed: isBokeh ? 0.1 + Math.random() * 0.14 : 0.2 + Math.random() * 0.55,
+      sway: 10 + Math.random() * 30,
+      swaySpeed: 0.35 + Math.random() * 0.75,
+      phase: Math.random() * Math.PI * 2,
+      opacity: isBokeh ? 0.07 + Math.random() * 0.09 : 0.4 + Math.random() * 0.5,
+      blinkSpeed: 0.7 + Math.random() * 1.8,
+      color: PARTICLE_COLORS[Math.floor(Math.random() * PARTICLE_COLORS.length)],
+    });
+
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * pixelRatio);
+      canvas.height = Math.round(height * pixelRatio);
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      sparks = Array.from({ length: 85 }, () => makeParticle(Math.random() * height, false));
+      bokeh = Array.from({ length: 12 }, () => makeParticle(Math.random() * height, true));
+    };
+
+    const rgba = (color, opacity) => `rgba(${color[0]}, ${color[1]}, ${color[2]}, ${opacity})`;
+
+    const draw = timestamp => {
+      if (!running || motionPreference.matches) return;
+
+      const time = timestamp / 1000;
+      context.clearRect(0, 0, width, height);
+      context.globalCompositeOperation = 'lighter';
+
+      sparks.forEach(particle => {
+        particle.y -= particle.speed;
+        if (particle.y + particle.radius * 3.2 < 0) {
+          particle.y = height + particle.radius * 3.2;
+          particle.x = Math.random() * width;
+          particle.phase = Math.random() * Math.PI * 2;
+        }
+
+        const x = particle.x + Math.sin(time * particle.swaySpeed + particle.phase) * particle.sway;
+        const glowRadius = particle.radius * 3.2;
+        const alpha = 0.4 + ((Math.sin(time * particle.blinkSpeed + particle.phase) + 1) / 2) * (particle.opacity - 0.4);
+        const glow = context.createRadialGradient(x, particle.y, 0, x, particle.y, glowRadius);
+        glow.addColorStop(0, rgba(particle.color, alpha));
+        glow.addColorStop(0.3, rgba(particle.color, alpha * 0.45));
+        glow.addColorStop(1, rgba(particle.color, 0));
+        context.fillStyle = glow;
+        context.fillRect(x - glowRadius, particle.y - glowRadius, glowRadius * 2, glowRadius * 2);
+      });
+
+      bokeh.forEach(particle => {
+        particle.y -= particle.speed;
+        if (particle.y + particle.radius < 0) {
+          particle.y = height + particle.radius;
+          particle.x = Math.random() * width;
+        }
+
+        const x = particle.x + Math.sin(time * particle.swaySpeed + particle.phase) * particle.sway;
+        const glow = context.createRadialGradient(x, particle.y, 0, x, particle.y, particle.radius);
+        glow.addColorStop(0, rgba(particle.color, particle.opacity));
+        glow.addColorStop(1, rgba(particle.color, 0));
+        context.fillStyle = glow;
+        context.fillRect(x - particle.radius, particle.y - particle.radius, particle.radius * 2, particle.radius * 2);
+      });
+
+      frame = window.requestAnimationFrame(draw);
+    };
+
+    const start = () => {
+      if (motionPreference.matches || running) return;
+      running = true;
+      frame = window.requestAnimationFrame(draw);
+    };
+
+    const stop = () => {
+      running = false;
+      window.cancelAnimationFrame(frame);
+      context.clearRect(0, 0, width, height);
+    };
+
+    const handleResize = () => {
+      if (motionPreference.matches || pausedForPortal) return;
+      resize();
+    };
+
+    const handleMotionChange = () => {
+      if (motionPreference.matches) {
+        stop();
+        return;
+      }
+      if (pausedForPortal) return;
+      resize();
+      start();
+    };
+
+    const syncPortalState = () => {
+      const portalIsOpen = pauseForPortal && document.querySelector('.portal-centered-layer') !== null;
+      if (portalIsOpen === pausedForPortal) return;
+      pausedForPortal = portalIsOpen;
+      if (pausedForPortal) {
+        stop();
+      } else if (!motionPreference.matches) {
+        resize();
+        start();
+      }
+    };
+
+    let portalObserver;
+    if (pauseForPortal) {
+      portalObserver = new MutationObserver(syncPortalState);
+      portalObserver.observe(document.body, { childList: true, subtree: true });
+      syncPortalState();
+    }
+
+    if (!motionPreference.matches && !pausedForPortal) {
+      resize();
+      start();
+    }
+
+    window.addEventListener('resize', handleResize);
+    motionPreference.addEventListener('change', handleMotionChange);
+
+    return () => {
+      stop();
+      window.removeEventListener('resize', handleResize);
+      motionPreference.removeEventListener('change', handleMotionChange);
+      portalObserver?.disconnect();
+    };
+  }, [pauseForPortal]);
+
+  return <canvas ref={canvasRef} className="spark-canvas" aria-hidden="true" />;
+}
+
+export function BackgroundAnimations() {
+  return (
+    <>
+      <SparkCanvas pauseForPortal />
+      <BackgroundEffects />
+    </>
+  );
+}
+
 function formatLeaderboardRank(rank, lang) {
   return lang === 'en' ? formatOrdinal(rank) : String(rank);
 }
@@ -67,11 +246,29 @@ function ParticipantPortrait({ participant, lazy = true }) {
   );
 }
 
+function getLocalizedValue(value, lang) {
+  if (typeof value === 'string') return value;
+  return value?.[lang] || value?.en || value?.th || '';
+}
+
+function getParticipantEmail(participant) {
+  const nameParts = getLocalizedValue(participant.name, 'en').trim().split(/\s+/);
+  const firstName = nameParts[0] || '';
+  const surname = nameParts[nameParts.length - 1] || '';
+  if (!firstName || nameParts.length < 2) return '';
+  return `${firstName}.${surname.slice(0, 4)}@bumail.net`.toLowerCase();
+}
+
+function ParticipantName({ name, lang }) {
+  return <span lang={lang}>{getLocalizedValue(name, lang)}</span>;
+}
+
 export default function Leaderboard({ kicker, title, updated, countdown, workshops: ws, rows }) {
   const [lang, setLang] = useState('en');
   const [languageReady, setLanguageReady] = useState(false);
   const [languageError, setLanguageError] = useState('');
-  const [participantId, setParticipantId] = useState('');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
   const [participant, setParticipant] = useState(null);
   const [hasEntered, setHasEntered] = useState(false);
   const [authReady, setAuthReady] = useState(false);
@@ -93,7 +290,6 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
       const index = rows.findIndex(p => p.id.toUpperCase() === savedId?.toUpperCase());
       if (index !== -1) {
         setParticipant({ person: rows[index], rank: index + 1 });
-        setParticipantId(rows[index].id);
         hasStoredEntry = localStorage.getItem(ENTERED_KEY) === 'true';
         setHasEntered(hasStoredEntry);
       }
@@ -173,20 +369,23 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
     }
   };
 
-  const submitParticipantId = event => {
+  const submitCredentials = event => {
     event.preventDefault();
-    const normalizedId = participantId.trim().toUpperCase();
-    const index = rows.findIndex(p => p.id.toUpperCase() === normalizedId);
-    if (index === -1) {
-      setLoginError('notFound');
+    const normalizedEmail = loginEmail.trim().toLowerCase();
+    const normalizedPassword = loginPassword.trim().toUpperCase();
+    const index = rows.findIndex(person => person.id.toUpperCase() === normalizedPassword);
+    const person = rows[index];
+    if (!person || getParticipantEmail(person) !== normalizedEmail) {
+      setLoginError('invalidCredentials');
       return;
     }
-    setParticipant({ person: rows[index], rank: index + 1 });
-    setParticipantId(rows[index].id);
+    setParticipant({ person, rank: index + 1 });
+    setLoginEmail('');
+    setLoginPassword('');
     setLoginError('');
     setHasEntered(false);
     try {
-      localStorage.setItem(PARTICIPANT_KEY, rows[index].id);
+      localStorage.setItem(PARTICIPANT_KEY, person.id);
       localStorage.removeItem(ENTERED_KEY);
     } catch {
       setLoginError('saveLoginError');
@@ -212,14 +411,16 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
       setLoginError('removeLoginError');
     }
     setParticipant(null);
-    setParticipantId('');
+    setLoginEmail('');
+    setLoginPassword('');
     setLoginError('');
     setHasEntered(false);
   };
 
-  const openParticipant = (person, rank) => {
-    setParticipant({ person, rank });
-    setParticipantId(person.id);
+  const openParticipant = targetParticipantId => {
+    if (!participant || participant.person.id !== targetParticipantId) return;
+    setLoginEmail('');
+    setLoginPassword('');
     setLoginError('');
     setDrawerOpen(true);
   };
@@ -245,8 +446,8 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
 
   return (
     <>
-      {!(drawerOpen && authReady) && <BackgroundEffects />}
       <header className="lb-bar">
+      <HeaderGlows />
         <a className="brand" href={MAIN} aria-label={t('institutionName')}>
           <img src={`${process.env.BASE_PATH}/assets/BUEN-Logo-header.png`} alt="" width="380" height="99" />
         </a>
@@ -280,39 +481,43 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
             </div>
             {rows.length > 0 && (
               <ol className="podium" aria-label={t('topThree')}>
-                {rows.slice(0, 3).map((person, index) => (
-                  <li
-                    key={person.id}
-                    className={`pod pod${index + 1}`}
-                    style={{ '--i': index }}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`${t('openParticipantResult')} ${person.id}`}
-                    onClick={() => openParticipant(person, index + 1)}
-                    onKeyDown={event => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        openParticipant(person, index + 1);
-                      }
-                    }}
-                  >
-                    <ParticipantPortrait participant={person} lazy={false} />
-                    <span className={`pod-rank pod-rank-${index + 1}`} aria-label={`${t('rank')} ${index + 1}`}>
-                      <svg viewBox="0 0 120 60" aria-hidden="true">
-                        <path d="M48 52C32 47 20 34 16 14M72 52c16-5 28-18 32-38" fill="none" stroke="currentColor" strokeWidth="2" />
-                        <path d="M28 38c-9 0-15-5-17-13 9-1 15 3 17 13Zm-8-14c-8-3-11-9-8-17 8 2 12 8 8 17Zm17 25c-10-2-15-7-15-15 9 1 14 6 15 15Z" />
-                        <path d="M92 38c9 0 15-5 17-13-9-1-15 3-17 13Zm8-14c8-3 11-9 8-17-8 2-12 8-8 17ZM83 49c10-2 15-7 15-15-9 1-14 6-15 15Z" />
-                      </svg>
-                      <span>{formatLeaderboardRank(index + 1, lang)}</span>
-                    </span>
-                    <div className="pod-info">
-                      <strong translate="no">{person.name}</strong>
-                      <span className="id">{person.id}</span>
-                      {person.major && <small>{translateValue(person.major)}</small>}
-                      <span className="pod-total">{person.total}<small>{t('total')}</small></span>
-                    </div>
-                  </li>
-                ))}
+                {rows.slice(0, 3).map((person, index) => {
+                  const isOwnParticipant = participant?.person.id === person.id;
+                  return (
+                    <li
+                      key={person.id}
+                      className={`pod pod${index + 1}${isOwnParticipant ? ' is-own' : ''}`}
+                      style={{ '--i': index }}
+                      role={isOwnParticipant ? 'button' : undefined}
+                      tabIndex={isOwnParticipant ? 0 : undefined}
+                      aria-label={isOwnParticipant ? `${t('openParticipantResult')} ${person.id}` : undefined}
+                      onClick={isOwnParticipant ? () => openParticipant(person.id) : undefined}
+                      onKeyDown={isOwnParticipant ? event => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          openParticipant(person.id);
+                        }
+                      } : undefined}
+                    >
+                      <ParticipantPortrait participant={person} lazy={false} />
+                      <span className={`pod-rank pod-rank-${index + 1}`} aria-label={`${t('rank')} ${index + 1}`}>
+                        <svg viewBox="0 0 120 60" aria-hidden="true">
+                          <path d="M48 52C32 47 20 34 16 14M72 52c16-5 28-18 32-38" fill="none" stroke="currentColor" strokeWidth="2" />
+                          <path d="M28 38c-9 0-15-5-17-13 9-1 15 3 17 13Zm-8-14c-8-3-11-9-8-17 8 2 12 8 8 17Zm17 25c-10-2-15-7-15-15 9 1 14 6 15 15Z" />
+                          <path d="M92 38c9 0 15-5 17-13-9-1-15 3-17 13Zm8-14c8-3 11-9 8-17-8 2-12 8-8 17ZM83 49c10-2 15-7 15-15-9 1-14 6-15 15Z" />
+                        </svg>
+                        <span>{formatLeaderboardRank(index + 1, lang)}</span>
+                      </span>
+                      <div className="pod-info">
+                        {isOwnParticipant && <span className="own-badge">{t('you')}</span>}
+                        <strong translate="no"><ParticipantName name={person.name} lang={lang} /></strong>
+                        <span className="id">{person.id}</span>
+                        {getLocalizedValue(person.major, lang) && <small>{getLocalizedValue(person.major, lang)}</small>}
+                        <span className="pod-total">{person.total}<small>{t('total')}</small></span>
+                      </div>
+                    </li>
+                  );
+                })}
               </ol>
             )}
             {rows.length > 3 && <div className="podium-divider" aria-hidden="true" />}
@@ -320,28 +525,30 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
               {rows.length ? rows.map((person, index) => {
                 const rank = index + 1;
                 if (rank <= 3) return null;
+                const isOwnParticipant = participant?.person.id === person.id;
                 return [
                   rank === CUT + 1 && <li className="rank-cut" key="cut"><span>{t('eliminated')}</span></li>,
                   <li
                     key={person.id}
-                    className={`rank-row${rank > CUT ? ' out' : ''}`}
+                    className={`rank-row${rank > CUT ? ' out' : ''}${isOwnParticipant ? ' is-own' : ''}`}
                     style={{ '--i': index - 3 }}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`${t('openParticipantResult')} ${person.id}`}
-                    onClick={() => openParticipant(person, rank)}
-                    onKeyDown={event => {
+                    role={isOwnParticipant ? 'button' : undefined}
+                    tabIndex={isOwnParticipant ? 0 : undefined}
+                    aria-label={isOwnParticipant ? `${t('openParticipantResult')} ${person.id}` : undefined}
+                    onClick={isOwnParticipant ? () => openParticipant(person.id) : undefined}
+                    onKeyDown={isOwnParticipant ? event => {
                       if (event.key === 'Enter' || event.key === ' ') {
                         event.preventDefault();
-                        openParticipant(person, rank);
+                        openParticipant(person.id);
                       }
-                    }}
+                    } : undefined}
                   >
                     <ParticipantPortrait participant={person} />
                     <div className="rank-person">
-                      <strong translate="no">{person.name}</strong>
+                      <strong translate="no"><ParticipantName name={person.name} lang={lang} /></strong>
+                      {isOwnParticipant && <span className="own-badge">{t('you')}</span>}
                       <span className="id">{person.id}</span>
-                      {person.major && <small>{translateValue(person.major)}</small>}
+                      {getLocalizedValue(person.major, lang) && <small>{getLocalizedValue(person.major, lang)}</small>}
                     </div>
                     <div className="rank-total"><strong>{person.total}</strong><small>{t('total')}</small></div>
                     <span className="rank-badge" aria-label={`${t('rank')} ${rank}`}>{formatLeaderboardRank(rank, lang)}</span>
@@ -363,6 +570,10 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
 
       {drawerOpen && authReady && (
         <div className="portal-layer portal-centered-layer">
+          <div className="portal-header-strip">
+            <HeaderGlows />
+          </div>
+          <SparkCanvas />
           <BackgroundEffects />
           <button className="portal-scrim" type="button" aria-label={t('closePortal')} onClick={() => setDrawerOpen(false)} />
           <aside
@@ -386,9 +597,9 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
                   </div>
                 </div>
                 <div className="participant-details">
-                  <p><span>{t('participantName')}</span><strong translate="no">{participant.person.name}</strong></p>
+                  <p><span>{t('participantName')}</span><strong translate="no"><ParticipantName name={participant.person.name} lang={lang} /></strong></p>
                   <p><span>{t('participantCode')}</span><strong>{participant.person.id}</strong></p>
-                  {participant.person.major && <p><span>{t('major')}</span><strong>{translateValue(participant.person.major)}</strong></p>}
+                  {getLocalizedValue(participant.person.major, lang) && <p><span>{t('major')}</span><strong>{getLocalizedValue(participant.person.major, lang)}</strong></p>}
                   <p><span>{t('score')}</span><strong>{participant.person.total}</strong></p>
                 </div>
                 <h3 className="workshop-heading">{t('workshopBreakdown')}</h3>
@@ -412,22 +623,34 @@ export default function Leaderboard({ kicker, title, updated, countdown, worksho
               <section className="portal-login">
                 <h2 id="portal-title">{t('loginTitle')}</h2>
                 <p className="participant-intro">{t('loginIntro')}</p>
-                <form onSubmit={submitParticipantId}>
-                  <label htmlFor="participant-id">{t('participantId')}</label>
+                <form onSubmit={submitCredentials} noValidate>
+                  <label htmlFor="participant-email">{t('participantEmail')}</label>
                   <input
-                    id="participant-id"
-                    name="participantId"
-                    type="text"
-                    autoComplete="off"
-                    autoCapitalize="characters"
+                    id="participant-email"
+                    name="email"
+                    type="email"
+                    autoComplete="username"
+                    autoCapitalize="none"
                     spellCheck="false"
-                    placeholder={t('participantIdPlaceholder')}
-                    value={participantId}
-                    onChange={event => { setParticipantId(event.target.value.toUpperCase()); setLoginError(''); }}
+                    placeholder={t('participantEmailPlaceholder')}
+                    value={loginEmail}
+                    onChange={event => { setLoginEmail(event.target.value.trim().toLowerCase()); setLoginError(''); }}
+                    required
+                  />
+                  <label htmlFor="participant-password">{t('participantPassword')}</label>
+                  <input
+                    id="participant-password"
+                    name="password"
+                    type="password"
+                    autoComplete="current-password"
+                    autoCapitalize="characters"
+                    placeholder={t('participantPasswordPlaceholder')}
+                    value={loginPassword}
+                    onChange={event => { setLoginPassword(event.target.value.trim().toUpperCase()); setLoginError(''); }}
                     required
                   />
                   {loginError && <p className="participant-error" role="alert">{t(loginError)}</p>}
-                  <button className="participant-action" type="submit">{t('submitId')}</button>
+                  <button className="participant-action" type="submit">{t('submitLogin')}</button>
                 </form>
               </section>
             )}

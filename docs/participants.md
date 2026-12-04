@@ -27,7 +27,7 @@ Ranking = **sum of each participant's workshop points**. After each workshop, ad
 `docs/participants/BUEN01.json`:
 
 ```json
-{ "id": "BUEN01", "name": "Somchai J.", "major": "Computer Engineering", "points": { "w1": 20, "w2": 15, "w3": 18, "w4": 22 } }
+{ "id": "BUEN01", "name": { "th": "ธนกร วัฒนากร", "en": "Thanakorn Wattanakorn" }, "major": { "th": "สาขาวิชาวิศวกรรมคอมพิวเตอร์และหุ่นยนต์", "en": "Computer and Robotics Engineering" }, "points": { "w1": 20, "w2": 15, "w3": 18, "w4": 22 } }
 ```
 
 | Field | Required | Meaning |
@@ -40,9 +40,15 @@ Ranking = **sum of each participant's workshop points**. After each workshop, ad
 | `workshops[].id` | yes | Short unique key (`w1`, `w2`, ...). Used in `points`. Never rename after points are entered |
 | `workshops[].name` | yes | Column heading |
 | `id` | yes | `BUEN01`-`BUEN25`. **Must equal the file name** (the build fails otherwise) |
-| `name` | yes | Display name |
-| `major` | no | Shown under the name (hidden if empty) |
+| `name.th` | yes | Full display name in Thai |
+| `name.en` | yes | Full display name in English |
+| `major.th` | no | Major in Thai (hidden if empty) |
+| `major.en` | no | Major in English (hidden if empty) |
 | `points` | yes | `{ "<workshop id>": number }`. A missing workshop shows "-" and counts as 0 |
+
+## Mock login
+
+For the demo login, the email is the lowercase English first name plus the first four letters of the surname (for example, `Thanakorn Wattanakorn` becomes `thanakorn.watt@bumail.net`). The password is the participant ID in uppercase (for example, `BUEN01`). This client-side check is for mock/demo use only, not production authentication.
 
 ## Profile photo
 
@@ -71,11 +77,11 @@ The top 16 are finalists. Rank 17 and below is eliminated: those rows are greyed
 - **Ranks are unique** (1 to 25, never shared). Equal totals are split by the **latest workshop's points** (then the one before, ...); if still equal, by the lower ID.
 - Points are **numbers**, not text (`20`, not `"20"`).
 - Strict JSON: double quotes, commas between items, no comma after the last item, no comments. Save as UTF-8 (Thai is fine).
-- Text is escaped, and names are never translated.
+- The name and major use the selected language. If that value is empty, the page falls back to English, then Thai.
 
 ## Privacy
 
-The file is public. Use the display name the participant agreed to (first name + initial, or a nickname). Don't commit student IDs, emails or phone numbers. Collect those elsewhere.
+The files are public. Use display names the participants agreed to before publishing official results. Don't commit student IDs, emails or phone numbers. Collect those elsewhere.
 
 ## Before you push
 

@@ -1,1 +1,1 @@
-{"id": "BUEN01", "name": "ภาคิน", "major": "สาขาวิชาวิศวกรรมคอมพิวเตอร์และหุ่นยนต์","points": {"w1": 10, "w2": 30, "w3": 4, "w4": 14}}
+{"id": "BUEN01", "name": {"th":"กิตติพงษ์ สุขสมบูรณ์","en":"Kittipong Suksomboon"}, "major": {"th":"สาขาวิชาวิศวกรรมคอมพิวเตอร์และหุ่นยนต์","en":"Computer and Robotics Engineering"},"points": {"w1": 10, "w2": 30, "w3": 4, "w4": 14}}
