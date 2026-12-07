@@ -32,7 +32,8 @@ npm run build && npm start  # production (cookie is HTTPS-only in production: se
 app/lib.js        config, participants, judge auth, score storage
 app/actions.js    login / logout / save (server actions)
 app/page.jsx      participant list
-app/p/[id]/       score board for one participant
+app/p/[id]/       score page for one participant (scorecard + score board)
+app/ScoreForm.jsx scorecard: − / + per topic, live total, Save returns to the list
 app/login/        login page
 app/judge.css     styles (on top of src/styles/base.css)
 ```

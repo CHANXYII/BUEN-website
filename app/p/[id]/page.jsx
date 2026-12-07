@@ -4,17 +4,17 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireJudge, config, participants, scores, total, maxTotal, stepOf, fmt } from '../../lib';
 import { save } from '../../actions';
-import Bar, { Fig } from '../../Bar';
+import Bar from '../../Bar';
 import ScoreForm from '../../ScoreForm';
 
 export default async function Score({ params, searchParams }) {
   const me = await requireJudge();
-  const { id } = await params, { saved, workshop: workshopId } = await searchParams;
+  const { id } = await params, { saved, workshop: workshopId, show } = await searchParams;
   const list = participants(), i = list.findIndex(x => x.id === id), p = list[i];
   if (!p) notFound();
-  const { criteria, workshops } = config();
+  const { criteria, workshops, title } = config();
   const workshop = workshops.find(w => w.id === workshopId) || workshops[0];
-  const q = `?workshop=${workshop.id}`, prev = list[i - 1], next = list[i + 1];
+  const todo = show === 'todo', q = `?workshop=${workshop.id}${todo ? '&show=todo' : ''}`, prev = list[i - 1], next = list[i + 1];
   const by = Object.entries(scores()[id]?.[workshop.id] || {}), mine = Object.fromEntries(by)[me];
   const others = by.length - (mine ? 1 : 0), max = maxTotal(criteria);
   const avg = f => (by.length ? fmt(by.reduce((n, [, v]) => n + f(v), 0) / by.length) : '–');
@@ -31,23 +31,14 @@ export default async function Score({ params, searchParams }) {
         </nav>
       </div>
       {saved && <p className="toast" role="status">✓ Score saved{saved !== id && ` for ${saved}`}</p>}
-      <div className={`p-banner pb${p.cutout ? ' cut' : ''}`}>
-        <Fig p={p} />
-        <div className="txt">
-          <p className="eyebrow">{p.id} · {workshop.name}</p>
-          <h1 translate="no">{p.name}</h1>
-          {p.major && <p className="major">{p.major}</p>}
-        </div>
-      </div>
-
       <div className="score-layout">
-        <ScoreForm key={`${id}:${workshop.id}`} action={save} id={id} workshop={workshop.id} max={max} hasNext={!!next} initial={mine}
+        <ScoreForm key={`${id}:${workshop.id}`} action={save} id={id} workshop={workshop.id} show={todo ? 'todo' : ''} max={max} initial={mine}
+          poster={{ kicker: title, title: workshop.name, id: p.id, name: p.name, major: p.major, cut: !!p.cutout, img: p.cutout || p.photo || `${process.env.BASE_PATH}/participant-placeholder.png` }}
           criteria={criteria.map(c => {
             const step = stepOf(c);
             return { ...c, steps: Array.from({ length: Math.round(c.max / step) + 1 }, (_, k) => fmt(k * step)) };
           })}>
-          <h2>{workshop.name} · Your score</h2>
-          <p className="score-context"><span className={`score-status ${mine ? 'submitted' : 'not-scored'}`}>{mine ? 'Submitted' : 'Not scored'}</span> {mine ? 'Change any score and save again.' : 'Tap a score for each topic.'}</p>
+          <span className={`score-status ${mine ? 'submitted' : 'not-scored'}`}>{mine ? 'Submitted' : 'Not scored'}</span>
         </ScoreForm>
 
         <section className="board" aria-labelledby="board-h">

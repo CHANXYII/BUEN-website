@@ -162,3 +162,135 @@ body:has(.participant-grid) .glow{background:radial-gradient(70% 90% at 10% 100%
 @keyframes toast{0%{opacity:0;transform:translateY(-10px)}8%,80%{opacity:1;transform:none}100%{opacity:0;visibility:hidden}}
 /* "Saved at 14:32" under the buttons after a plain Save (the page stays where it is) */
 .saved-msg{margin:-4px 0 0;color:#9fe0b2;font-weight:700;text-align:center;animation:rise .4s both}
+
+/* poster scorecard (score page): the participant panel, a "You" score table that fills in live as the judge taps,
+   and the cut-out on the right breaking out of the top edge. Background = the site's own look: dark, a soft crimson
+   glow behind the figure fading to a gold tint, a gold hairline frame */
+.poster{--lift:72px;position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);width:min(980px,100%);margin-top:calc(var(--lift) + 8px);border:1px solid rgb(212 175 55/.35);border-radius:6px;background:#0a0203;box-shadow:0 30px 80px rgb(0 0 0/.55)}
+.poster::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:radial-gradient(55% 95% at 75% 100%,rgb(179 18 46/.55),transparent 70%),radial-gradient(40% 60% at 10% 0%,rgb(212 175 55/.1),transparent 70%),linear-gradient(100deg,#0a0203 30%,#1e0509 70%,rgb(212 175 55/.12))}
+.poster::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:0 0 6px 6px;background:linear-gradient(90deg,var(--crimson),var(--gold) 50%,transparent)}
+.poster-main{position:relative;z-index:2;display:grid;gap:14px;align-content:start;padding:28px 0 28px 28px}
+.poster-kicker{margin:0;color:var(--gold);font-size:.78rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase}
+.poster .poster-title{margin:0;padding:0;font-size:clamp(2.2rem,5vw,3.4rem);font-weight:800;font-style:italic;line-height:.95;letter-spacing:-.01em;text-transform:uppercase;background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff;text-shadow:0 3px 0 var(--crimson);animation:none}
+.poster-id{max-width:360px;overflow:hidden;border-radius:4px;background:#f4eee6;color:#1a0508}
+.poster-tag{margin:0;padding:6px 14px;background:var(--crimson);color:#fff;font-size:.72rem;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
+.poster-name{margin:0;padding:10px 14px 2px;font-size:1.45rem;font-weight:800;line-height:1.15}
+.poster-id dl{display:grid;gap:2px;margin:0;padding:4px 14px 12px}.poster-id dl div{display:flex;align-items:baseline;gap:10px}
+.poster-id dt{min-width:4.2em;color:#8a2532;font-size:.7rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}.poster-id dd{margin:0;font-size:.9rem;font-weight:600}
+.poster-scores{width:100%;max-width:360px;border-collapse:collapse;overflow:hidden;border-radius:4px;font-size:.92rem}
+.poster-scores th{padding:7px 14px;background:var(--crimson);color:#fff;font-size:.72rem;letter-spacing:.2em;text-align:left;text-transform:uppercase}
+.poster-scores td{padding:7px 14px;border-top:1px solid rgb(255 255 255/.06);background:rgb(0 0 0/.6)}
+.poster-scores .num{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.poster-scores small{color:var(--muted);font-weight:400}
+.poster-scores tr.done .num{color:var(--gold)}
+.poster-scores tfoot td{border-top:2px solid var(--gold);background:#3a0912;color:#fff;font-weight:800}.poster-scores tfoot .num{color:var(--gold);font-size:1.15rem}
+.poster-fig{position:relative;z-index:1;min-height:100%}
+.poster-fig img{position:absolute;left:-6%;bottom:0;z-index:1;width:106%;height:calc(100% + var(--lift));object-fit:contain;object-position:center bottom}
+.poster.cut .poster-fig::before{content:'';position:absolute;inset:12% 6% 0;background:radial-gradient(closest-side,rgb(212 175 55/.22),rgb(179 18 46/.4) 60%,transparent)}
+.poster:not(.cut) .poster-fig img{left:0;top:24px;bottom:24px;width:calc(100% - 24px);height:auto;object-fit:cover;border-radius:4px}
+/* phones: the figure stands beside the title and name panel; the score table runs full width underneath */
+@media(max-width:700px){.poster{--lift:48px;grid-template-columns:minmax(0,1fr) 44%;grid-template-areas:'k f' 't f' 'i f' 's s';gap:10px 8px;padding:18px 16px}.poster-main{display:contents}.poster-kicker{grid-area:k}.poster .poster-title{grid-area:t;font-size:clamp(1.3rem,6.4vw,1.8rem);white-space:nowrap}.poster-id{grid-area:i;position:relative;z-index:2}.poster-scores{grid-area:s;position:relative;z-index:2;max-width:none;font-size:.88rem}.poster-scores td,.poster-scores th{padding:7px 12px}.poster-name{font-size:1.1rem}.poster-fig{grid-area:f;margin:-18px -16px 0 0}.poster-fig img{left:-22%;width:144%}}
+/* the poster and the scoring form share one card: one gold frame, the poster on top, the form underneath */
+.scorecard{--lift:72px;width:min(980px,100%);margin-top:calc(var(--lift) + 8px);border:1px solid rgb(212 175 55/.35);border-radius:6px;background:#0a0203;box-shadow:0 30px 80px rgb(0 0 0/.55)}
+.scorecard .poster{width:auto;margin:0;border:0;border-radius:6px 6px 0 0;box-shadow:none}
+.scorecard .poster::after{border-radius:0}
+.scorecard .sheet{width:auto;max-width:720px;margin:0 auto;padding:28px 28px 32px;border:0;background:none;backdrop-filter:none}
+.scorecard .sheet h2{margin:0}
+@media(max-width:700px){.scorecard{--lift:48px}}
+@media(max-width:560px){.scorecard .sheet{padding:22px 16px 26px}}
+/* scoring inside the Scores table: − value + per topic; tapping the value opens a one-tap 0-5 picker under the row */
+.poster-scores.scoring{max-width:480px}
+.poster-scores.scoring td{padding:8px 12px;vertical-align:middle}
+.t-name{display:block}
+.t-desc{display:block;margin-top:2px;color:var(--muted);font-size:.72rem;font-weight:400;line-height:1.35}
+.stepper{display:inline-flex;align-items:center;gap:6px}
+.stepper button{display:grid;place-items:center;min-width:40px;height:40px;padding:0 6px;border:1px solid var(--stroke);border-radius:var(--r);background:rgb(255 255 255/.05);color:#fff;font:inherit;font-size:1.25rem;font-weight:700;line-height:1;cursor:pointer;transition:border-color .15s,background .15s}
+.stepper button:hover:not(:disabled){border-color:var(--gold)}
+.stepper button:disabled{opacity:.3;cursor:default}
+.stepper .val{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:76px;border-style:dashed;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.stepper .val small{font-size:.75rem}
+.poster-scores tr.done .stepper .val{border-style:solid;border-color:rgb(212 175 55/.55);color:var(--gold)}
+.stepper .val[aria-expanded=true]{border-color:var(--gold);background:rgb(212 175 55/.12)}
+.picker-row td{padding:4px 12px 10px;background:rgb(179 18 46/.16)}
+.picker{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;animation:rise .2s both}
+.picker button{height:38px;padding:0;border:1px solid var(--stroke);border-radius:var(--r);background:rgb(0 0 0/.5);color:#fff;font:inherit;font-size:.95rem;font-weight:700;cursor:pointer}
+.picker button.half{color:var(--muted);font-size:.75rem}
+.picker button:hover{border-color:var(--gold)}
+.picker button.on{border-color:#f3d77a;background:var(--gold);color:#1a0508}
+.sc-foot .score-context{margin:0}
+.save-hint{margin:-4px 0 0;color:var(--muted);font-size:.85rem;text-align:center}
+.save-row .btn:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:700px){.poster-scores.scoring{max-width:none}.picker{grid-template-columns:repeat(6,minmax(0,1fr))}.stepper button{min-width:44px;height:44px}}
+/* one-screen scorecard: participant on the left, everything the judge does on the right, so a laptop screen shows the
+   name, all topics, the total and the Save buttons without scrolling */
+.topline{margin-top:16px}
+.scorecard.sc2{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(260px,36%) minmax(0,1fr);width:min(1100px,100%);margin-top:16px;overflow:hidden}
+.sc-side{position:relative;display:flex;flex-direction:column;padding:22px 0 0 22px;background:radial-gradient(70% 55% at 50% 88%,rgb(179 18 46/.55),transparent 70%),radial-gradient(50% 40% at 0 0,rgb(212 175 55/.1),transparent 70%),linear-gradient(160deg,#1e0509,#0a0203 70%)}
+.sc-side .poster-id{position:relative;z-index:2;max-width:none;margin-right:22px}
+.sc-photo{position:relative;flex:1;min-height:300px}
+.sc-photo img{position:absolute;left:0;right:0;bottom:0;width:100%;height:calc(100% - 12px);object-fit:contain;object-position:center bottom}
+.sc2:not(.cut) .sc-photo img{left:0;right:22px;bottom:22px;width:calc(100% - 22px);height:calc(100% - 34px);object-fit:cover;border-radius:var(--r)}
+.sc-main{display:grid;gap:12px;align-content:start;padding:22px 24px;border-left:1px solid rgb(212 175 55/.25)}
+.sc-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.sc-top .poster-kicker{margin:0}
+.sc-top .sc-title{margin:2px 0 -.14em;font-size:1.7rem;line-height:1.15}
+.sc-top .score-status{margin:0 0 4px}
+.sc2 .poster-scores.scoring{max-width:none}
+.sc2 .poster-scores.scoring td{padding:6px 12px}
+.sc2 .poster-scores.scoring td:first-child{width:100%;max-width:0}
+.sc2 .t-desc{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sc2 .stepper button{min-width:36px;height:36px}
+.sc2 .stepper .val{min-width:72px}
+.sc-main .note{display:block}
+.sc-main textarea{box-sizing:border-box;width:100%;min-height:54px;padding:8px 12px;border:1px solid var(--stroke);border-radius:var(--r);background:var(--glass);color:#fff;font:inherit;resize:vertical}
+.sc-main textarea:focus{border-color:var(--gold);outline:0}
+.sc-main .save-row .btn{min-height:44px}
+/* tablets and phones: the participant becomes a header strip (panel left, photo right), the scoring follows */
+@media(max-width:900px){.scorecard.sc2{grid-template-columns:1fr}.sc-side{display:grid;grid-template-columns:minmax(0,1fr) 42%;align-items:center;padding:16px 0 0 16px}.sc-side .poster-id{margin:0 0 16px}.sc-photo{align-self:stretch;min-height:170px}.sc-main{padding:18px 16px;border-top:1px solid rgb(212 175 55/.25);border-left:0}.sc-top .sc-title{font-size:1.4rem}.sc2 .stepper button{min-width:42px;height:42px}}
+/* visually hidden, still read by screen readers */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* the poster's phone rules place these by named grid areas; the one-screen card lays them out itself */
+.sc2 :is(.poster-id,.poster-scores,.poster-kicker,.poster-title){grid-area:auto}
+/* scorecard colours in the site's own style: dark glass panels, gold labels and hairlines, crimson only as a soft
+   tint (no cream panel, no solid red bars); plain white title (no shine) */
+.sc2 .sc-title{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff;animation:none}
+.sc2 .poster-id{border:1px solid rgb(212 175 55/.3);background:rgb(0 0 0/.45);color:#fff}
+.sc2 .poster-tag{padding:10px 16px 8px;border-bottom:1px solid rgb(212 175 55/.25);background:none;color:var(--gold);font-weight:700}
+.sc2 .poster-name{padding:12px 16px 2px;color:#fff;font-weight:700}
+.sc2 .poster-id dl{padding:4px 16px 14px}
+.sc2 .poster-id dt{color:var(--gold);font-weight:700}
+.sc2 .poster-id dd{color:var(--muted)}
+.sc2 .poster-scores{border:1px solid var(--line)}
+.sc2 .poster-scores th{border-bottom:1px solid rgb(212 175 55/.45);background:rgb(255 255 255/.03);color:var(--gold);font-weight:700}
+.sc2 .poster-scores td{background:rgb(255 255 255/.015)}
+.sc2 .poster-scores tfoot td{border-top:1px solid rgb(212 175 55/.6);background:rgb(179 18 46/.16)}
+.sc2 .picker-row td{background:rgb(212 175 55/.06)}
+.sc-save{justify-content:center;width:100%;min-height:48px}
+.sc-save:disabled{opacity:.45;cursor:not-allowed}
+
+/* participant list as a "who's left" view: one compact toolbar (workshop, progress, Not scored | All), then small
+   cards, 3-4 per row on a laptop, each showing the judge's own total once scored */
+.list-bar{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;margin:24px 0 0;padding:14px 18px;border:1px solid rgb(212 175 55/.25);border-radius:var(--r);background:rgb(0 0 0/.45)}
+.list-bar .workshop-filter{margin:0}
+.progress-box{display:grid;flex:1;gap:6px;min-width:200px;color:var(--muted);font-size:.9rem}
+.progress-box strong{color:var(--gold)}
+.progress-box .bar{height:6px;overflow:hidden;border-radius:999px;background:rgb(255 255 255/.08)}
+.progress-box .bar span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--crimson),var(--gold))}
+.show-filter{display:flex;overflow:hidden;border:1px solid var(--stroke);border-radius:var(--r)}
+.show-filter a{padding:9px 14px;color:var(--muted);font-size:.9rem;font-weight:700;text-decoration:none;white-space:nowrap}
+.show-filter a+a{border-left:1px solid var(--stroke)}
+.show-filter a:hover{color:#fff}
+.show-filter a[aria-current=page]{background:rgb(212 175 55/.16);color:var(--gold)}
+.all-done{margin:40px 0 0;padding:24px;border:1px dashed rgb(212 175 55/.4);border-radius:var(--r);color:#fff;text-align:center}
+.all-done a{color:var(--gold)}
+.participant-grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:56px 18px;padding:56px 0 32px}
+.participant-card{--lift:44px;grid-template-columns:42% 1fr;gap:12px;min-height:160px}
+.participant-card .fig{min-height:160px}
+.participant-card .txt{padding:14px 14px 16px 0}
+.participant-card .id{font-size:.72rem}
+.participant-card strong{font-size:1.12rem}
+.participant-card small{font-size:.8rem}
+.participant-card .fig img{opacity:.68}
+.score-status.scored{background:rgb(212 175 55/.14);color:var(--gold);font-size:.82rem}
+@media(max-width:760px){.participant-grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:52px 14px}}
+@media(max-width:560px){.participant-grid{grid-template-columns:1fr}.participant-card{--lift:36px;grid-template-columns:40% 1fr;min-height:140px}.participant-card .fig{min-height:140px}.list-bar{gap:12px}.progress-box{min-width:100%}}

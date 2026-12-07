@@ -1,62 +1,92 @@
 'use client';
-// This judge's score form: tap a value per criterion (0, 0.5 ... max), see the total update live, add an optional
-// note, then "Save" (stay right here; the page refreshes in place and says "Saved"), "Save & next" (next participant)
-// or, on the last participant, "Save & finish" (back to the list). Criteria arrive with their `steps` worked out on the
-// server. Key this component by participant + workshop so its state resets when either changes. The radios are
-// uncontrolled and start from the saved score, so the form reset React does after Save puts the saved picks back.
-import { useActionState, useState } from 'react';
+// The scorecard, one card that is also the form, laid out to fit a laptop screen without scrolling:
+//   left  = the participant (name panel, cut-out photo)
+//   right = workshop + status, the Scores table, comment, Save buttons
+// In the Scores table each topic has  − value +  (one step = 0.5 by default); tapping the value opens a one-tap picker
+// (0, 0.5 ... max) for that topic. Unscored topics show "–" and + starts at the first step, so nothing is pre-filled.
+// "Save" saves and returns to the participant list; it is enabled once every topic has a score.
+// Criteria arrive with their `steps` worked out on the server. Key this component by participant + workshop.
+import { Fragment, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 
 const fmt = n => +n.toFixed(2);
 
-const time = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-function Buttons({ hasNext, saved }) {
-  const { pending, data } = useFormStatus();
-  const going = pending && data?.get('go');
-  const onward = hasNext ? 'next' : 'finish';
+function SaveButton({ left }) {
+  const { pending } = useFormStatus();
   return (<>
-    <div className="save-row">
-      <button className="btn" name="go" value="stay" disabled={pending}>{going === 'stay' ? 'Saving…' : 'Save'}</button>
-      <button className="btn primary" name="go" value={onward} disabled={pending}>{going === onward ? 'Saving…' : hasNext ? 'Save & next' : 'Save & finish'}</button>
-    </div>
-    {saved && !pending && <p key={saved} className="saved-msg" role="status">✓ Saved at {time(saved)}</p>}
+    <button className="btn primary sc-save" disabled={pending || left > 0}>{pending ? 'Saving…' : 'Save'}</button>
+    {left > 0 && <p className="save-hint">Score {left} more topic{left === 1 ? '' : 's'} to save</p>}
   </>);
 }
 
-export default function ScoreForm({ action, id, workshop, criteria, initial, max, hasNext, children }) {
+export default function ScoreForm({ action, id, workshop, show, criteria, initial, max, poster: p, children }) {
   const [vals, setVals] = useState(() => Object.fromEntries(criteria.map(c => [c.id, initial?.[c.id]])));
-  const [state, formAction] = useActionState(action, null);
+  const [open, setOpen] = useState(null);
   const sum = criteria.reduce((n, c) => n + (vals[c.id] ?? 0), 0);
   const left = criteria.filter(c => vals[c.id] == null).length;
+  const set = (cid, v) => setVals(o => ({ ...o, [cid]: v }));
+  const nudge = (c, dir) => {
+    const v = vals[c.id];
+    if (v == null) { if (dir > 0) set(c.id, c.steps.at(1) ?? c.steps.at(0)); return; }
+    const i = c.steps.indexOf(v);
+    set(c.id, c.steps.at(Math.min(c.steps.length - 1, Math.max(0, i + dir))));
+  };
   return (
-    <form action={formAction} className="sheet score-form">
-      {children}
+    <form action={action} className={`scorecard sc2${p.cut ? ' cut' : ''}`} aria-label={`Scorecard for ${p.name}`} onKeyDown={e => e.key === 'Escape' && setOpen(null)}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="workshop" value={workshop} />
-      {criteria.map(c => (
-        <fieldset key={c.id} className="crit">
-          <legend><span>{c.name}</span><small>{vals[c.id] ?? '–'} / {c.max}</small></legend>
-          {c.desc && <p className="desc">{c.desc}</p>}
-          <div className="steps" style={{ '--n': c.steps.length }}>
-            {c.steps.map(v => (
-              <label key={v} className={v % 1 ? 'half' : undefined}>
-                <input type="radio" name={c.id} value={v} required defaultChecked={initial?.[c.id] === v} onChange={() => setVals(o => ({ ...o, [c.id]: v }))} />
-                <span>{v}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      ))}
-      <label className="note"><span>Comment <small>optional, other judges see it</small></span>
-        <textarea name="note" rows="3" maxLength="500" defaultValue={initial?.note || ''} placeholder="e.g. strong presentation, demo needs work" />
-      </label>
-      <div className="live-total" aria-live="polite">
-        <span>Your total</span>
-        <strong>{fmt(sum)}<small> / {max}</small></strong>
-        {left > 0 && <em>{left} to score</em>}
+      {show && <input type="hidden" name="show" value={show} />}
+      {criteria.map(c => <input key={c.id} type="hidden" name={c.id} value={vals[c.id] ?? ''} />)}
+
+      <div className="sc-side">
+        <div className="poster-id">
+          <p className="poster-tag">Participant</p>
+          <p className="poster-name" translate="no">{p.name}</p>
+          <dl><div><dt>ID</dt><dd>{p.id}</dd></div>{p.major && <div><dt>Major</dt><dd>{p.major}</dd></div>}</dl>
+        </div>
+        <div className="sc-photo"><img src={p.img} alt="" /></div>
       </div>
-      <Buttons hasNext={hasNext} saved={state?.at} />
+
+      <div className="sc-main">
+        <header className="sc-top">
+          <div><p className="poster-kicker">{p.kicker}</p><h1 className="sc-title">{p.title}</h1></div>
+          {children}
+        </header>
+        <table className="poster-scores scoring">
+          <thead><tr><th>Scores</th><th className="num">You</th></tr></thead>
+          <tbody>
+            {criteria.map(c => {
+              const v = vals[c.id];
+              return (
+                <Fragment key={c.id}>
+                  <tr className={v != null ? 'done' : undefined}>
+                    <td><span className="t-name">{c.name}</span>{c.desc && <small className="t-desc" title={c.desc}>{c.desc}</small>}</td>
+                    <td className="num">
+                      <div className="stepper">
+                        <button type="button" aria-label={`Lower ${c.name}`} disabled={v == null || v === 0} onClick={() => nudge(c, -1)}>−</button>
+                        <button type="button" className="val" aria-expanded={open === c.id} aria-label={`${c.name}: ${v ?? 'not scored'} of ${c.max}. Choose a score`} onClick={() => setOpen(open === c.id ? null : c.id)}>{v ?? '–'}<small> / {c.max}</small></button>
+                        <button type="button" aria-label={`Raise ${c.name}`} disabled={v === c.max} onClick={() => nudge(c, 1)}>+</button>
+                      </div>
+                    </td>
+                  </tr>
+                  {open === c.id && (
+                    <tr className="picker-row"><td colSpan={2}>
+                      <div className="picker" role="group" aria-label={`Score for ${c.name}`}>
+                        {c.steps.map(s => <button type="button" key={s} className={`${s % 1 ? 'half' : ''}${s === v ? ' on' : ''}`} aria-pressed={s === v} onClick={() => { set(c.id, s); setOpen(null); }}>{s}</button>)}
+                      </div>
+                    </td></tr>
+                  )}
+                </Fragment>
+              );
+            })}
+          </tbody>
+          <tfoot><tr><td>Total</td><td className="num" aria-live="polite">{fmt(sum)}<small> / {max}</small></td></tr></tfoot>
+        </table>
+        <label className="note"><span className="sr-only">Comment (optional, other judges see it)</span>
+          <textarea name="note" rows="2" maxLength="500" defaultValue={initial?.note || ''} placeholder="Comment (optional, other judges see it)" />
+        </label>
+        <SaveButton left={left} />
+      </div>
     </form>
   );
 }
