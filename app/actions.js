@@ -1,6 +1,7 @@
 'use server';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { refresh } from 'next/cache';
 import { checkLogin, sign, requireJudge, config, participants, setScore, stepOf } from './lib';
 
 export async function login(fd) {
@@ -15,9 +16,12 @@ export async function logout() {
   redirect('/login');
 }
 
-// Save this judge's score. Each value snaps to the criterion's step (0.5 by default) inside 0..max; the optional note is
-// kept to 500 characters. "Save & next" (go=next) continues to the next participant in list order.
-export async function save(fd) {
+// Save this judge's score (used with useActionState). Each value snaps to the criterion's step (0.5 by default) inside
+// 0..max; the optional note is kept to 500 characters. Where to go next, from the button pressed (go):
+//   stay   -> stay on this page, refreshed in place (no jump to the top); returns { ok, at } for the "Saved" message
+//   next   -> the next participant in list order
+//   finish -> back to the participant list (the last participant has no next)
+export async function save(prev, fd) {
   const me = await requireJudge();
   const id = String(fd.get('id'));
   const workshop = String(fd.get('workshop') || '');
@@ -33,6 +37,9 @@ export async function save(fd) {
   const note = String(fd.get('note') || '').trim().slice(0, 500);
   if (note) vals.note = note;
   setScore(me, id, workshop, vals);
-  const next = fd.get('go') === 'next' && list[i + 1];
-  redirect(`/p/${next ? next.id : id}?workshop=${encodeURIComponent(workshop)}&saved=${id}`);
+  const go = fd.get('go'), q = `workshop=${encodeURIComponent(workshop)}&saved=${id}`;
+  if (go === 'next' && list[i + 1]) redirect(`/p/${list[i + 1].id}?${q}`);
+  if (go === 'finish') redirect(`/?${q}`);
+  refresh();
+  return { ok: true, at: Date.now() };
 }

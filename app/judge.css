@@ -5,8 +5,12 @@
 @keyframes breathe{from{opacity:.55;transform:scale(1)}to{opacity:1;transform:scale(1.06)}}
 .lb-bar,main,.lb-foot{position:relative;z-index:1}
 
-.lb-bar{--edge:max(24px,calc((100vw - 1400px) / 2));display:flex;align-items:center;gap:16px;min-height:76px;padding:0 var(--edge);border-bottom:1px solid var(--line);background:rgb(0 0 0/.55);backdrop-filter:blur(14px)}
-.me{display:flex;align-items:center;gap:16px;margin-left:auto}
+.lb-bar{--edge:max(24px,calc((100vw - 1400px) / 2));display:flex;align-items:center;gap:16px;min-height:64px;padding:0 var(--edge);border-bottom:1px solid var(--line);background:rgb(0 0 0/.55);backdrop-filter:blur(14px)}
+/* header, as on the main site: stays on top while scrolling, darkens once scrolled, crimson line shows how far down you are */
+.lb-bar{position:sticky;top:0;z-index:30;background:rgb(8 2 4/.9);backdrop-filter:none;transition:background .3s}.lb-bar.scrolled{background:rgb(0 0 0/.96)} /* no blur: a sticky blurred header is redrawn every frame while scrolling */
+.lb-bar .progress{position:absolute;left:0;bottom:-1px;width:100%;height:2px;background:var(--crimson);transform:scaleX(0);transform-origin:left;pointer-events:none}
+.me{display:flex;align-items:center;gap:16px;margin-left:auto;white-space:nowrap}
+@media(max-width:560px){.lb-bar{--edge:16px;gap:12px}.me{gap:10px}.me .who{display:none}.me .btn{padding:6px 14px}}
 .me .btn{min-height:40px;padding:6px 18px}
 .me .btn::after{content:none}
 /* logo on a white panel from the left screen edge, full bar height (same as the main site; the image already says School of Engineering, Bangkok University) */
@@ -86,22 +90,22 @@ h1{font-size:clamp(2.4rem,6vw,4.5rem);letter-spacing:-.03em;line-height:1.02;pad
 .pb.cut .fig img{inset:auto 0 0;height:calc(100% + var(--lift));object-fit:contain;object-position:center bottom;border-radius:0;filter:drop-shadow(0 0 10px rgb(212 175 55/.25))}
 
 /* score page banner */
-.p-banner{grid-template-columns:minmax(150px,300px) 1fr;gap:clamp(20px,4vw,48px);min-height:260px;margin:calc(var(--lift) + 8px) 0 40px}
-.p-banner .fig{min-height:260px}
+.p-banner{--lift:84px;grid-template-columns:minmax(180px,400px) 1fr;gap:clamp(20px,4vw,48px);min-height:340px;margin:calc(var(--lift) + 8px) 0 40px}
+.p-banner .fig{min-height:340px}
 .p-banner .txt{padding:28px 28px 28px 0}
 .p-banner .eyebrow{margin:0 0 10px}
 .p-banner h1{margin:0 0 8px;font-size:clamp(1.9rem,4.5vw,3.2rem);line-height:1.1;letter-spacing:-.02em}
 .p-banner .major{margin:0;color:var(--muted);font-size:1rem}
-@media(max-width:640px){.p-banner{--lift:40px;grid-template-columns:42% 1fr;gap:16px;min-height:200px}.p-banner.cut .fig img{left:-14%;width:128%}.p-banner .eyebrow{font-size:.72rem;letter-spacing:.12em}.p-banner .eyebrow::before{content:none}.p-banner .fig{min-height:200px}.p-banner .txt{padding:20px 16px 20px 0}.p-banner h1{font-size:1.6rem}.p-banner .major{font-size:.88rem}}
+@media(max-width:640px){.p-banner{--lift:56px;grid-template-columns:46% 1fr;gap:16px;min-height:250px}.p-banner.cut .fig img{left:-14%;width:128%}.p-banner .eyebrow{font-size:.72rem;letter-spacing:.12em}.p-banner .eyebrow::before{content:none}.p-banner .fig{min-height:250px}.p-banner .txt{padding:20px 16px 20px 0}.p-banner h1{font-size:1.6rem}.p-banner .major{font-size:.88rem}}
 
 /* participant list: banner cards, two per row (one on phones); the row gap leaves room for the heads above each card.
    Hover / keyboard focus: the card lifts with a gold edge and glow, the name turns gold. */
-.participant-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:64px 24px;padding:44px 0 32px}
-.participant-card{--lift:44px;grid-template-columns:38% 1fr;gap:20px;min-height:190px;text-decoration:none;transition:border-color .3s,transform .4s}
+.participant-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:96px 24px;padding:76px 0 32px}
+.participant-card{--lift:72px;grid-template-columns:44% 1fr;gap:20px;min-height:250px;text-decoration:none;transition:border-color .3s,transform .4s}
 /* hover glow lives on its own layer and only fades: animating the shadow itself repaints the card every frame */
 .participant-card::before{content:'';position:absolute;inset:-1px;z-index:-1;border-radius:inherit;box-shadow:0 0 0 1px var(--gold-a2),0 0 36px var(--gold-a),0 22px 50px rgb(179 18 46/.35);opacity:0;transition:opacity .4s;pointer-events:none}
 .participant-card:is(:hover,:focus-visible)::before{opacity:1}
-.participant-card .fig{min-height:190px}
+.participant-card .fig{min-height:250px}
 .participant-card .txt{padding:20px 20px 22px 0}
 .participant-card .id,.participant-card strong,.participant-card small,.participant-card em{display:block}
 .participant-card .id{color:var(--gold);font-size:.78rem;font-weight:700;letter-spacing:.14em}
@@ -115,13 +119,14 @@ h1{font-size:clamp(2.4rem,6vw,4.5rem);letter-spacing:-.03em;line-height:1.02;pad
 body:has(.participant-grid) .glow{background:radial-gradient(70% 90% at 10% 100%,rgb(179 18 46/.6),transparent 70%),linear-gradient(110deg,#2a060c,#0a0203 50%,rgb(212 175 55/.18));animation:none}
 .participant-grid .participant-card{background:rgb(0 0 0/.55);box-shadow:inset 0 0 0 1px rgb(212 175 55/.1)}
 .participant-card .fig img{opacity:.35;transition:opacity .4s}
-.participant-card.cut .fig img{filter:none;will-change:transform;animation:card-float 6s ease-in-out infinite alternate} /* no blur or drop-shadow here: they would be redrawn every frame while scrolling */
-.participant-card:nth-child(3n+2).cut .fig img{animation-delay:-2s}.participant-card:nth-child(3n).cut .fig img{animation-delay:-4s}
+.participant-card.cut .fig img{filter:none} /* no drop-shadow on the list: it would be redrawn every frame */
+/* the picture floats only while its card is hovered or focused: 25 pictures bobbing at once made scrolling stutter */
+.participant-card.cut:is(:hover,:focus-visible) .fig img{animation:card-float 1.6s ease-in-out infinite alternate}
 .participant-card.cut .fig::before{opacity:.4;transition:opacity .4s}
 .participant-card:is(:hover,:focus-visible) .fig img,.participant-card:is(:hover,:focus-visible) .fig::before{opacity:1}
 @keyframes card-float{to{transform:translateY(-10px)}}
-@media(max-width:760px){.participant-grid{grid-template-columns:1fr;gap:52px}.workshop-filter{flex-wrap:wrap}}
-@media(max-width:420px){.participant-card{--lift:36px;grid-template-columns:40% 1fr;gap:14px;min-height:170px}.participant-card .fig{min-height:170px}.participant-card.cut .fig img{left:-12%;width:124%}.participant-card .txt{padding:16px 14px 18px 0}.participant-card strong{font-size:1.2rem}}
+@media(max-width:760px){.participant-grid{grid-template-columns:1fr;gap:80px}.workshop-filter{flex-wrap:wrap}}
+@media(max-width:420px){.participant-card{--lift:56px;grid-template-columns:46% 1fr;gap:14px;min-height:210px}.participant-card .fig{min-height:210px}.participant-card.cut .fig img{left:-12%;width:124%}.participant-card .txt{padding:16px 14px 18px 0}.participant-card strong{font-size:1.2rem}}
 
 /* score page: previous / next beside the back link; the score form centred, the score board centred under it */
 .topline{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:32px}.topline .back{margin:0}
@@ -145,7 +150,7 @@ body:has(.participant-grid) .glow{background:radial-gradient(70% 90% at 10% 100%
 .sheet .steps label>span{display:grid;place-items:center;justify-content:center;text-align:center;min-height:44px;border:1px solid var(--stroke);border-radius:var(--r);background:var(--glass);color:#fff;font-size:1rem;font-weight:700;transition:background .15s,border-color .15s,box-shadow .15s}
 .steps label.half>span{color:var(--muted);font-size:.78rem}
 .steps label:hover>span{border-color:var(--gold)}
-.steps input:checked+span{border-color:var(--gold);background:var(--crimson);color:#fff;box-shadow:0 0 0 1px var(--gold-a2),0 0 18px var(--gold-a)}
+.sheet .steps input:checked+span{border-color:#f3d77a;background:var(--gold);color:#1a0508;font-size:1.05rem;transform:scale(1.08);box-shadow:0 0 0 2px rgb(212 175 55/.35),0 0 22px rgb(212 175 55/.45)}
 .steps input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
 .sheet .note textarea{min-height:84px;padding:10px 14px;border:1px solid var(--stroke);border-radius:var(--r);background:var(--glass);color:#fff;font:inherit;resize:vertical}.sheet .note textarea:focus{border-color:var(--gold);outline:0}.sheet .note small{color:var(--muted);font-weight:400}
 .live-total{display:flex;align-items:baseline;gap:12px;padding:14px 18px;border:1px solid rgb(212 175 55/.3);border-radius:var(--r);background:rgb(179 18 46/.14)}.live-total>span{color:var(--muted)}.live-total strong{color:var(--gold);font-size:1.9rem;line-height:1}.live-total strong small{color:var(--muted);font-size:1rem;font-weight:400}.live-total em{margin-left:auto;color:var(--muted);font-size:.85rem;font-style:normal}
@@ -155,3 +160,5 @@ body:has(.participant-grid) .glow{background:radial-gradient(70% 90% at 10% 100%
 /* "saved" toast: drops in under the header, fades out after a few seconds (stays put if motion is reduced) */
 .toast{position:fixed;top:88px;left:50%;z-index:20;margin:0;padding:12px 22px;border:1px solid rgb(80 160 100/.5);border-radius:999px;background:#0e2616;color:#9fe0b2;font-weight:700;box-shadow:0 12px 40px rgb(0 0 0/.6);translate:-50% 0;animation:toast 4.5s both;pointer-events:none}
 @keyframes toast{0%{opacity:0;transform:translateY(-10px)}8%,80%{opacity:1;transform:none}100%{opacity:0;visibility:hidden}}
+/* "Saved at 14:32" under the buttons after a plain Save (the page stays where it is) */
+.saved-msg{margin:-4px 0 0;color:#9fe0b2;font-weight:700;text-align:center;animation:rise .4s both}
