@@ -1,5 +1,5 @@
-// Server-only helpers: config, participants, judge sessions, score storage.
-import { readFileSync, writeFileSync, renameSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
+// Server-only helpers: config, participants, judge sessions, score maths. Score storage lives in ./store.js.
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -37,19 +37,20 @@ export async function judge() {
 }
 export const requireJudge = async () => (await judge()) || redirect('/login');
 
-// Scores: data/scores.json = { [participantId]: { [workshopId]: { [judge]: { [criterionId]: number, note?: string } } } }.
-// ponytail: single JSON file, one server process; move to a DB if you run several instances.
-const FILE = 'data/scores.json';
-export const scores = () => (existsSync(FILE) ? read(FILE) : {});
-export function setScore(judgeName, id, workshop, vals) {
-  const s = scores();
-  (((s[id] ||= {})[workshop] ||= {})[judgeName]) = vals;
-  mkdirSync('data', { recursive: true });
-  writeFileSync(FILE + '.tmp', JSON.stringify(s, null, 2));
-  renameSync(FILE + '.tmp', FILE); // atomic swap: a crash mid-write never corrupts the file
-}
 export const total = (vals, criteria) => criteria.reduce((n, c) => n + (+vals?.[c.id] || 0), 0);
 export const maxTotal = criteria => criteria.reduce((n, c) => n + c.max, 0);
 // Score steps: 0, 0.5, 1 ... max (judging.json "step", default 0.5). fmt drops float noise: 12.5, not 12.500000001.
 export const stepOf = c => c.step || config().step || 0.5;
 export const fmt = n => (Number.isFinite(n) ? +n.toFixed(2) : '–');
+
+// Leaderboard points (for the future /leaderboard page): a participant's points in a workshop = the average of the
+// judges' totals there. db/schema.sql has the same rule as the workshop_points view, so change both together.
+// Returns { [participantId]: { [workshopId]: { points, judges } } }.
+export function points(scores, criteria) {
+  const out = {};
+  for (const [pid, byWorkshop] of Object.entries(scores)) for (const [wid, byJudge] of Object.entries(byWorkshop)) {
+    const totals = Object.values(byJudge).map(v => total(v, criteria));
+    if (totals.length) (out[pid] ||= {})[wid] = { points: fmt(totals.reduce((n, t) => n + t, 0) / totals.length), judges: totals.length };
+  }
+  return out;
+}

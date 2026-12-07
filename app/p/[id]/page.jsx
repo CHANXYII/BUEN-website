@@ -2,7 +2,8 @@
 // Other judges' scores stay hidden until this judge has submitted, so nobody is swayed by them.
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { requireJudge, config, participants, scores, total, maxTotal, stepOf, fmt } from '../../lib';
+import { requireJudge, config, participants, total, maxTotal, stepOf, fmt } from '../../lib';
+import { getScores } from '../../store';
 import { save } from '../../actions';
 import Bar from '../../Bar';
 import ScoreForm from '../../ScoreForm';
@@ -15,7 +16,7 @@ export default async function Score({ params, searchParams }) {
   const { criteria, workshops, title } = config();
   const workshop = workshops.find(w => w.id === workshopId) || workshops[0];
   const todo = show === 'todo', q = `?workshop=${workshop.id}${todo ? '&show=todo' : ''}`, prev = list[i - 1], next = list[i + 1];
-  const by = Object.entries(scores()[id]?.[workshop.id] || {}), mine = Object.fromEntries(by)[me];
+  const by = Object.entries((await getScores())[id]?.[workshop.id] || {}), mine = Object.fromEntries(by)[me];
   const others = by.length - (mine ? 1 : 0), max = maxTotal(criteria);
   const avg = f => (by.length ? fmt(by.reduce((n, [, v]) => n + f(v), 0) / by.length) : '–');
   const notes = by.filter(([, v]) => v.note);

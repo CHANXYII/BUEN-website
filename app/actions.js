@@ -1,7 +1,8 @@
 'use server';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { checkLogin, sign, requireJudge, config, participants, setScore, stepOf } from './lib';
+import { checkLogin, sign, requireJudge, config, participants, stepOf, total } from './lib';
+import { saveScore } from './store';
 
 export async function login(fd) {
   const name = String(fd.get('name') || '').trim();
@@ -30,8 +31,7 @@ export async function save(fd) {
     return [c.id, Math.min(c.max, Math.max(0, Math.round((+v || 0) / step) * step))];
   }));
   const note = String(fd.get('note') || '').trim().slice(0, 500);
-  if (note) vals.note = note;
-  setScore(me, id, workshop, vals);
+  await saveScore(me, id, workshop, vals, note, total(vals, config().criteria));
   const show = fd.get('show') === 'todo' ? '&show=todo' : '';
   redirect(`/?workshop=${encodeURIComponent(workshop)}${show}&saved=${id}`);
 }

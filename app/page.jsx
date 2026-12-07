@@ -2,7 +2,8 @@
 // and small cards showing this judge's own total once scored. ?show=todo keeps only the participants still to score;
 // it is carried through the score page and back after Save.
 import Link from 'next/link';
-import { requireJudge, config, participants, scores, total, maxTotal, fmt } from './lib';
+import { requireJudge, config, participants, total, maxTotal, fmt } from './lib';
+import { getScores } from './store';
 import Bar, { Fig } from './Bar';
 import WorkshopSelect from './WorkshopSelect';
 
@@ -11,7 +12,7 @@ export default async function Home({ searchParams }) {
   const { criteria, workshops } = config();
   const sp = await searchParams, saved = sp?.saved, todo = sp?.show === 'todo';
   const workshop = workshops.find(w => w.id === sp?.workshop) || workshops[0];
-  const s = scores(), max = maxTotal(criteria), all = participants();
+  const s = await getScores(), max = maxTotal(criteria), all = participants();
   const mineOf = p => s[p.id]?.[workshop.id]?.[me];
   const done = all.filter(mineOf).length, list = todo ? all.filter(p => !mineOf(p)) : all;
   const q = `?workshop=${workshop.id}${todo ? '&show=todo' : ''}`;

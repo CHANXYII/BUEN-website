@@ -25,17 +25,21 @@ npm run build && npm start  # production (cookie is HTTPS-only in production: se
 - `judging.json`: title, score `step`, workshops and criteria (`{ "id", "name", "max", "desc" }`). Never rename an `id` after scoring starts.
 - `docs/participants/BUENxx.json`: one file per participant (`id`, `name`, `major`). Optional photo: `public/photos/BUENxx.jpg`. See [docs/participants.md](docs/participants.md).
 - `data/scores.json`: saved scores, written by the app (git-ignored). **Back it up**; it is the only copy.
+- Optional **PostgreSQL** instead of the file: set `DATABASE_URL`. See [docs/database.md](docs/database.md) (setup, DBeaver, leaderboard views).
 
 ## Structure
 
 ```
-app/lib.js        config, participants, judge auth, score storage
+app/lib.js        config, participants, judge auth, score maths
+app/store.js      score storage: data/scores.json, or PostgreSQL when DATABASE_URL is set
 app/actions.js    login / logout / save (server actions)
 app/page.jsx      participant list
 app/p/[id]/       score page for one participant (scorecard + score board)
 app/ScoreForm.jsx scorecard: − / + per topic, live total, Save returns to the list
 app/login/        login page
 app/judge.css     styles (on top of src/styles/base.css)
+db/schema.sql     PostgreSQL table + leaderboard views
+scripts/import-scores.mjs  create tables, copy data/scores.json into PostgreSQL
 ```
 
 ## Deploy
